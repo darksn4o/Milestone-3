@@ -92,7 +92,18 @@ typedef struct s_sim
 long    get_timestamp_ms(t_sim *sim);
 int     is_simulation_ended(t_sim *sim);
 
+/* ======== header ======== */
+/*---------- a.c ----------*/
 int parse_args(t_sim *sim, int ac, char **av);
+int alloc_coders(t_sim *sim);
+int alloc_dongles(t_sim *sim);
 
+/*---------- innits.c ----------*/
+void init_flags(t_sim *sim);
+void init_mutexes(t_sim *sim);
+void init_start_time(t_sim *sim);
+void init_coders(t_sim *sim);
+void init_dongles(t_sim *sim);
+int init_simulation(t_sim *sim, int ac, char **av);
 
 #endif

@@ -17,7 +17,7 @@ int main(void)
 
     t_sim sim;
 
-    if (!init_simulation(&sim, av))
+    if (!init_simulation(&sim, 9, av))
     {
         printf("Init failed\n");
         return 1;
