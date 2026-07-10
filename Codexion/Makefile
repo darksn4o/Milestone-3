@@ -1,40 +1,39 @@
 # Program name
 NAME = codexion
 
-# source files
-SRCS = $(NAME).C \
-	   time/time_to_burnout.c \
-	   time/time_to_compile.c \
-	   time/time_to_debug.c \
-	   time/time_to_refactor.c 
-OBJS = $(SRCS:.C=.o)
+# Object directory
+OBJDIR = obj
+
+# Source files
+SRCS = codexion.c 
+
+# Generated objects inside obj/
+OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
 
 # Compiler and flags
-CC = cc -Wall -Wextra -Werror
+CC = cc
+CFLAGS = -Wall -Wextra -Werror -pthread
 
-# remove comands
+# Remove commands
 RM = rm -f
+RMDIR = rm -rf
 
-# Rules all
+# Rules
 all: $(NAME)
 
-# compile object files 
-$(NAmE): $(OBJS)
-	$(CC) $(OBJS) -o $(NAME)
+$(NAME): $(OBJS)
+	$(CC) $(CFLAGS) $(OBJS) -o $(NAME)
 
-# Compile files into objects
-%.o: %.c
-	$(CC_FLAGS) -c $< -o $@
+$(OBJDIR)/%.o: %.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-# Rule: clean = remove temporary files (objects)
 clean:
-	$(RM) $(OBJS)
+	$(RMDIR) $(OBJDIR)
 
-# Rule: fclean = remove all files (objects and program)
 fclean: clean
-	$(RM) $(NAME) $(OBJS)
+	$(RM) $(NAME)
 
-# Rule: re = equivalent to <make fclean> and <make all>
 re: fclean all
 
 .PHONY: all clean fclean re
