@@ -9,8 +9,9 @@
 # include <stdio.h>
 # include <pthread.h>
 # include <sys/time.h>
-
+# include <string.h>
 /* ======== Forward Declaration ======== */
+
 
 typedef struct s_sim    t_sim;
 typedef struct s_heap   t_heap;
@@ -90,5 +91,8 @@ typedef struct s_sim
 
 long    get_timestamp_ms(t_sim *sim);
 int     is_simulation_ended(t_sim *sim);
+
+int parse_args(t_sim *sim, int ac, char **av);
+
 
 #endif
