@@ -9,6 +9,7 @@
 # include <stdio.h>
 # include <pthread.h>
 # include <sys/time.h>
+# include <time.h>
 # include <string.h>
 /* ======== Forward Declaration ======== */
 
@@ -59,6 +60,7 @@ typedef struct s_coder
 {
     int             id;
     int             compile_count;
+    int             counted_completion;
     long            last_compile_start; 
     t_coder_state   state;
     pthread_t       thread;
@@ -78,6 +80,8 @@ typedef struct s_sim
 
     long            start_time;
     int             burned_out_coder;
+    int             completed_coders;
+    int             initialized_dongles;
 
     pthread_t       monitor;           
     pthread_mutex_t log_mutex;          
@@ -90,6 +94,7 @@ typedef struct s_sim
 } t_sim;
 
 int     is_simulation_ended(t_sim *sim);
+void    destroy_simulation(t_sim *sim);
 
 /* ======== header ======== */
 /*---------- a.c ----------*/
@@ -102,7 +107,7 @@ void init_flags(t_sim *sim);
 void init_mutexes(t_sim *sim);
 void init_start_time(t_sim *sim);
 void init_coders(t_sim *sim);
-void init_dongles(t_sim *sim);
+int init_dongles(t_sim *sim);
 int init_simulation(t_sim *sim, int ac, char **av);
 
 /*---------- Rotina.c ----------*/
@@ -118,13 +123,21 @@ void *monitor_routine(void *arg);
 
 /*---------- Dongle ----------*/
 
-void release_dongle(t_coder *coder);
-int request_dongle(t_coder *coder);
+void release_dongle(t_coder *coder, int dongle_id);
+int request_dongle(t_coder *coder, int dongle_id);
 
 /*---------- Fifo ----------*/
 
 t_heap *heap_create(int capacity);
 void heap_push_fifo(t_heap *h, t_coder *coder);
 t_coder *heap_pop_fifo(t_heap *h);
+
+/*---------- get ----------*/
+
+long get_deadline(t_coder *coder);
+void heap_push_edf(t_heap *h, t_coder *coder);
+t_coder *heap_pop_edf(t_heap *h);
+
+
 
 #endif
