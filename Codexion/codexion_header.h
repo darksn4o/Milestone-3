@@ -97,7 +97,7 @@ int parse_args(t_sim *sim, int ac, char **av);
 int alloc_coders(t_sim *sim);
 int alloc_dongles(t_sim *sim);
 
-/*---------- innits.c ----------*/
+/*---------- Innits.c ----------*/
 void init_flags(t_sim *sim);
 void init_mutexes(t_sim *sim);
 void init_start_time(t_sim *sim);
@@ -105,20 +105,26 @@ void init_coders(t_sim *sim);
 void init_dongles(t_sim *sim);
 int init_simulation(t_sim *sim, int ac, char **av);
 
-/*---------- rotina.c ----------*/
+/*---------- Rotina.c ----------*/
 void *coder_routine(void *arg);
 int start_coders(t_sim *sim);
 int is_simulation_ended(t_sim *sim);
 int end_simulation(t_sim *sim, int burned_out_id);
 
-/*---------- monitor ----------*/
+/*---------- Monitor ----------*/
 
 long get_time_in_ms(t_sim *sim);
 void *monitor_routine(void *arg);
 
-/*---------- dongle ----------*/
+/*---------- Dongle ----------*/
 
 void release_dongle(t_coder *coder);
 int request_dongle(t_coder *coder);
+
+/*---------- Fifo ----------*/
+
+t_heap *heap_create(int capacity);
+void heap_push_fifo(t_heap *h, t_coder *coder);
+t_coder *heap_pop_fifo(t_heap *h);
 
 #endif

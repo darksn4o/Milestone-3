@@ -44,7 +44,8 @@ void init_dongles(t_sim *sim)
         pthread_mutex_init(&sim->dongles[i].mutex, NULL);
         pthread_cond_init(&sim->dongles[i].cond, NULL);
 
-        sim->dongles[i].queue = NULL;
+        sim->dongles[i].queue = heap_create(sim->number_of_coders);
+
     }
 }
 

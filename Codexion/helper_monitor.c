@@ -2,6 +2,7 @@
 
 long get_time_in_ms(t_sim *sim)
 {
+    (void)sim;
     struct timeval tv;
     gettimeofday(&tv, NULL);
     long time_in_ms;

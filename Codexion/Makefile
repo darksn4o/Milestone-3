@@ -5,7 +5,7 @@ NAME = codexion
 OBJDIR = obj
 
 # Source files
-SRCS = codexion.c 
+SRCS = codexion.c helper_a.c helper_fifo.c helper_innit.c helper_rotina.c helper_monitor.c helper_dongle.c
 
 # Generated objects inside obj/
 OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
