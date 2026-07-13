@@ -28,7 +28,7 @@ typedef enum e_scheduler
 
 struct s_heap
 {
-    void    **data;
+    t_coder **coders;
     int     size;
     int     capacity;
 };
@@ -89,7 +89,6 @@ typedef struct s_sim
     t_coder         *coders;
 } t_sim;
 
-long    get_timestamp_ms(t_sim *sim);
 int     is_simulation_ended(t_sim *sim);
 
 /* ======== header ======== */
@@ -105,5 +104,21 @@ void init_start_time(t_sim *sim);
 void init_coders(t_sim *sim);
 void init_dongles(t_sim *sim);
 int init_simulation(t_sim *sim, int ac, char **av);
+
+/*---------- rotina.c ----------*/
+void *coder_routine(void *arg);
+int start_coders(t_sim *sim);
+int is_simulation_ended(t_sim *sim);
+int end_simulation(t_sim *sim, int burned_out_id);
+
+/*---------- monitor ----------*/
+
+long get_time_in_ms(t_sim *sim);
+void *monitor_routine(void *arg);
+
+/*---------- dongle ----------*/
+
+void release_dongle(t_coder *coder);
+int request_dongle(t_coder *coder);
 
 #endif

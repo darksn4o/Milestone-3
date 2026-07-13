@@ -1,17 +1,15 @@
 # Codexion
 
-number_of_coders
 
-time_to_burnout
+What i need to do
+compilar
 
-time_to_compile
+debugar
 
-time_to_debug
+refatorar
 
-time_to_refactor
+descansar
 
-number_of_compiles_required
+verificar burnout
 
-dongle_cooldown
-
-scheduler
+pedir dongles (mais tarde)
