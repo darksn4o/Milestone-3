@@ -2,11 +2,11 @@
 
 long get_time_in_ms(t_sim *sim)
 {
+    struct timeval tv;
     (void)sim;
-    struct timespec ts;
+    gettimeofday(&tv, NULL);
     long time_in_ms;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    time_in_ms = (ts.tv_sec * 1000) + (ts.tv_nsec / 1000000);
+    time_in_ms = (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
     return time_in_ms;
 }
 
@@ -27,19 +27,11 @@ void *monitor_routine(void *arg)
             {
                 long elapsed;
                 elapsed = now - c->last_compile_start;
-                if (elapsed >= sim->time_to_burnout)
+                if (elapsed > sim->time_to_burnout)
                 {
-                    pthread_mutex_lock(&sim->log_mutex);
-                    printf("%ld %d burned out\n", now - sim->start_time, c->id + 1);
-                    pthread_mutex_unlock(&sim->log_mutex);
+                    printf("Coder %d burned out!\n", c->id);
                     c->state = BURNED_OUT;
                     end_simulation(sim, c->id);
-                    for (int j = 0; j < sim->number_of_coders; j++)
-                    {
-                        pthread_mutex_lock(&sim->dongles[j].mutex);
-                        pthread_cond_broadcast(&sim->dongles[j].cond);
-                        pthread_mutex_unlock(&sim->dongles[j].mutex);
-                    }
                     break;
                 }
             }

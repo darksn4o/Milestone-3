@@ -1,79 +1,47 @@
 # include "codexion_header.h"
 
-int request_dongle(t_coder *coder, int dongle_id)
+int request_dongle(t_coder *coder)
 {
-    t_dongle *d = &coder->sim->dongles[dongle_id];
+    int id;
+    id = coder->id;
+    t_dongle  *dongle = &coder->sim->dongles[id];
 
-    if (!d->queue)
-        return (0);
+    pthread_mutex_lock(&dongle->mutex);
 
-    pthread_mutex_lock(&d->mutex);
-
-    if (coder->sim->scheduler == FIFO)
-        heap_push_fifo(d->queue, coder);
-    else
-        heap_push_edf(d->queue, coder);
-
-
-    while (d->queue->size > 0 && d->queue->coders[0] != coder &&
-        !is_simulation_ended(coder->sim))
+    // se o dongle nao esta disponivel, espera ate que ele fique disponivel ou a simulacao termine
+    while (get_time_in_ms(coder->sim) < dongle->cooldown_until
+            && !is_simulation_ended(coder->sim))
     {
-        pthread_cond_wait(&d->cond, &d->mutex);
+        pthread_cond_wait(&dongle->cond, &dongle->mutex);
     }
 
-
-    // se simulação terminou
+    // se a simulacao terminou sai
     if (is_simulation_ended(coder->sim))
     {
-        pthread_mutex_unlock(&d->mutex);
+        pthread_mutex_unlock(&dongle->mutex);
         return 0;
     }
 
-    // cooldown
-    long now = get_time_in_ms(coder->sim);
-    while (now < d->cooldown_until && !is_simulation_ended(coder->sim))
-    {
-        pthread_cond_wait(&d->cond, &d->mutex);
-        now = get_time_in_ms(coder->sim);
-    }
-
     // atribuir dongle
-    d->owner = coder->id;
+    dongle->owner = coder->id;
 
-    pthread_mutex_lock(&coder->sim->log_mutex);
-    printf("%ld %d has taken a dongle\n", get_time_in_ms(coder->sim) - coder->sim->start_time, coder->id + 1);
-    pthread_mutex_unlock(&coder->sim->log_mutex);
-
-    pthread_mutex_unlock(&d->mutex);
+    pthread_mutex_unlock(&dongle->mutex);
     return 1;
 }
 
-
-void release_dongle(t_coder *coder, int dongle_id)
+void release_dongle(t_coder *coder)
 {
-    t_dongle *d = &coder->sim->dongles[dongle_id];
+    int id;
+    id = coder->id;
+    t_dongle  *dongle = &coder->sim->dongles[id];
 
-    pthread_mutex_lock(&d->mutex);
+    pthread_mutex_lock(&dongle->mutex);
+    dongle->owner = -1;
+    dongle->last_release_time = get_time_in_ms(coder->sim);
 
-    d->owner = -1;
+    // cooldown de 100ms 
+    dongle->cooldown_until = dongle->last_release_time + coder->sim->cooldown;
 
-    // cooldown
-    long now = get_time_in_ms(coder->sim);
-    d->last_release_time = now;
-    d->cooldown_until = now + coder->sim->cooldown;
-
-    // remover da fila
-    if (d->queue && d->queue->size > 0)
-    {
-        if (coder->sim->scheduler == FIFO)
-        heap_pop_fifo(d->queue);
-        else
-        heap_pop_edf(d->queue);
-    }
-
-    // acordar todos
-    pthread_cond_broadcast(&d->cond);
-
-    pthread_mutex_unlock(&d->mutex);
+    pthread_cond_broadcast(&dongle->cond);
+    pthread_mutex_unlock(&dongle->mutex);
 }
-
