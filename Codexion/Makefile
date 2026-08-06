@@ -4,15 +4,15 @@ NAME = codexion
 # Object directory
 OBJDIR = obj
 
-# Source files
-SRCS = codexion.c helper_a.c helper_dongle.c helper_innit.c helper_monitor.c helper_rotina.c
+# Source files (match the actual files present in the project)
+SRCS = codexion.c helper_a.c allocs.c innits.c dongle.c monitor.c rotina.c heap.c
 
 # Generated objects inside obj/
 OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
 
 # Compiler and flags
-CC = cc
-CFLAGS = -Wall -Wextra -Werror -pthread
+CC ?= cc
+CFLAGS ?= -Wall -Wextra -Werror -pthread
 
 # Remove commands
 RM = rm -f

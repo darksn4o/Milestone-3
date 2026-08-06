@@ -1,39 +1,32 @@
 # include "codexion_header.h"
 
+#include "codexion_header.h"
+
 int main(int ac, char **av)
 {
     t_sim sim;
 
-    if (ac != 9)
-        return 1;
-
     if (!init_simulation(&sim, ac, av))
+    {
+        printf("Erro: falha ao iniciar a simulação.\n");
         return 1;
+    }
+
+    printf("🚀 Iniciando simulação Codexion com %d coders...\n", sim.number_of_coders);
 
     if (!start_coders(&sim))
-        return 1;
-
-    // por agora, só espera um pouco e termina
-    usleep(1000000); // 1 segundo
-
-    // criar monitor
-    if (pthread_create(&sim.monitor, NULL, monitor_routine, &sim) != 0)
     {
-        printf("Error: failed to create monitor thread\n");
+        printf("Erro: falha ao iniciar as threads dos coders.\n");
         return 1;
     }
 
-    // esperar monitor terminar
-    pthread_join(sim.monitor, NULL);
+    pthread_mutex_lock(&sim.end_mutex);
+    if (sim.burned_out_coder != -1)
+        printf("🔥 Coder %d entrou em burnout!\n", sim.burned_out_coder);
+    else
+        printf("✨ Todos os coders completaram %d compilações com sucesso!\n", sim.compiles_required);
+    pthread_mutex_unlock(&sim.end_mutex);
 
-    // esperar coders terminarem
-    int i;
-    i = 0;
-    while (i < sim.number_of_coders)
-    {
-        pthread_join(sim.coders[i].thread, NULL);
-        i++;
-    }
-
+    printf("🏁 Simulação terminada.\n");
     return 0;
 }

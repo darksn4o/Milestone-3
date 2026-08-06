@@ -1,66 +1,69 @@
 # include "codexion_header.h"
 
-static int parse_scheduler(t_sim *sim, char *arg)
+// Here we check the number of arguments and parse them into the args structure. 
+// If the number of arguments is incorrect or if any argument is invalid, 
+// we return 0 to indicate failure.
+// Otherwise, we return 1 to indicate success. 
+static int helper_ver_parse(t_args *args, int ac, char **av)
 {
-    if (strcmp(arg, "fifo") == 0)
-        sim->scheduler =  FIFO;
-    else if (strcmp(arg, "edf") == 0)
-        sim->scheduler =  EDF;
-    else 
-        return (0);
-    return (1);
+    if (ac != 8)
+        return 0;
+    // Parse the command line arguments and store them in the args structure
+    args->number_of_coders = atoi(av[1]);
+    args->time_to_burnout = atol(av[2]);
+    args->time_to_compile = atol(av[3]);
+    args->time_to_debug = atol(av[4]);
+    args->time_to_refactor = atol(av[5]);
+    args->compiles_required = atoi(av[6]);
+    args->cooldown = atol(av[7]);
+    args->scheduler = FIFO;
+    return 1;
+}
+
+static int validate_args(t_args *a)
+{
+    // Se os argumentos passados estao de acordo com as normas respetivas
+    // Os argumentos nunca podem ser maiores que zero pois se nao tem de passar
+    // erro
+    if (
+    a->number_of_coders <= 0 || 
+        a->time_to_burnout <= 0 || 
+        a->time_to_compile <= 0 || 
+        a->time_to_debug <= 0 || 
+        a->time_to_refactor <= 0 || 
+        a->compiles_required < 0 || 
+        a->cooldown < 0
+    )
+        return 0;
+    return 1;
+}
+
+static void load_args_into_sim(t_sim *sim, t_args *args)
+{
+    sim->number_of_coders = args->number_of_coders;
+    sim->time_to_burnout = args->time_to_burnout;
+    sim->time_to_compile = args->time_to_compile;
+    sim->time_to_debug = args->time_to_debug;
+    sim->time_to_refactor = args->time_to_refactor;
+    sim->compiles_required = args->compiles_required;
+    sim->cooldown = args->cooldown;
+    sim->scheduler = args->scheduler;
 }
 
 int parse_args(t_sim *sim, int ac, char **av)
 {
-    if (ac < 9)
-    {
-        printf("Error: invalid arguments\n");
-        return (0);
-    }
+    t_args args;
 
-    sim->number_of_coders = atoi(av[1]);
-    sim->time_to_burnout = atol(av[2]);
-    sim->time_to_compile = atol(av[3]);
-    sim->time_to_debug = atol(av[4]);
-    sim->time_to_refactor = atol(av[5]);
-    sim->compiles_required = atoi(av[6]);
-    sim->cooldown = atol(av[7]);
-    if (!parse_scheduler(sim, av[8]))
+    if (!helper_ver_parse(&args, ac, av))
     {
-        printf("Error: invalid scheduler (use fifo or edf)\n");
-        return (0);
+        printf("Error: Invalid arguments.\n");
+        return 0;
     }
-    if(sim->number_of_coders <= 0 || sim->time_to_burnout <= 0
-        || sim->time_to_compile <= 0 || sim->time_to_debug <= 0
-        || sim->time_to_refactor <= 0 || sim->compiles_required <= 0
-        || sim->cooldown < 0)
+    if (!validate_args(&args))
     {
-        printf("Error: invalid arguments\n");
-        return (0);
+        printf("Error: Invalid argument\n");
+        return 0;
     }
-    return (1);
+    load_args_into_sim(sim, &args);
+    return 1;
 }
-
-int alloc_coders(t_sim *sim)
-{
-    sim->coders = malloc(sizeof(t_coder) * sim->number_of_coders);
-    if (!sim->coders)
-    {
-        printf("Error: malloc failed\n");
-        return (0);
-    }
-    return (1);
-}
-
-int alloc_dongles(t_sim *sim)
-{
-    sim->dongles = malloc(sizeof(t_dongle) * sim->number_of_coders);
-    if (!sim->dongles)
-    {
-        printf("Error: malloc failed\n");
-        return (0);
-    }
-    return (1);
-}
-
