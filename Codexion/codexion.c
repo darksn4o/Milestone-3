@@ -1,6 +1,28 @@
 # include "codexion_header.h"
 
-#include "codexion_header.h"
+# include <signal.h>
+
+static t_sim *g_simulation = NULL;
+
+static void handle_sigint(int signum)
+{
+    (void)signum;
+    if (g_simulation && !is_simulation_ended(g_simulation))
+        end_simulation(g_simulation, -2);
+}
+
+static void print_termination_reason(t_sim *sim)
+{
+    const char *scheduler_name;
+
+    scheduler_name = (sim->scheduler == EDF) ? "EDF" : "FIFO";
+    if (sim->burned_out_coder == -2)
+        printf("Simulation ended by Ctrl+C using %s.\n", scheduler_name);
+    else if (sim->burned_out_coder >= 0)
+        printf("Simulation ended by burnout: coder %d using %s.\n", sim->burned_out_coder, scheduler_name);
+    else
+        printf("Simulation ended normally using %s.\n", scheduler_name);
+}
 
 int main(int ac, char **av)
 {
@@ -12,7 +34,8 @@ int main(int ac, char **av)
         return 1;
     }
 
-    printf("🚀 Iniciando simulação Codexion com %d coders...\n", sim.number_of_coders);
+	g_simulation = &sim;
+	signal(SIGINT, handle_sigint);
 
     if (!start_coders(&sim))
     {
@@ -20,13 +43,6 @@ int main(int ac, char **av)
         return 1;
     }
 
-    pthread_mutex_lock(&sim.end_mutex);
-    if (sim.burned_out_coder != -1)
-        printf("🔥 Coder %d entrou em burnout!\n", sim.burned_out_coder);
-    else
-        printf("✨ Todos os coders completaram %d compilações com sucesso!\n", sim.compiles_required);
-    pthread_mutex_unlock(&sim.end_mutex);
-
-    printf("🏁 Simulação terminada.\n");
+	print_termination_reason(&sim);
     return 0;
 }

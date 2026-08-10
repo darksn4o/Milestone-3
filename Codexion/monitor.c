@@ -1,5 +1,15 @@
 # include "codexion_header.h"
 
+static void log_event(t_sim *sim, int coder_id, const char *message)
+{
+    long timestamp;
+
+    timestamp = get_timestamp_ms() - sim->start_time;
+    pthread_mutex_lock(&sim->log_mutex);
+    printf("%ld %d %s\n", timestamp, coder_id, message);
+    pthread_mutex_unlock(&sim->log_mutex);
+}
+
 long get_timestamp_ms(void)
 {
     struct timeval tv;
@@ -15,29 +25,40 @@ void *monitor_routine(void *arg)
     while (!is_simulation_ended(sim))
     {
         int i = 0;
+        int all_done = 1;
+        long now = get_timestamp_ms();
 
         while (i < sim->number_of_coders)
         {
             t_coder *c = &sim->coders[i];
+            t_coder_state state = coder_get_state(c);
 
-            // burnout
-            if (c->state == COMPILING)
+            if (state == COMPILING)
             {
-                long now = get_timestamp_ms();
-                long elapsed = now - c->last_compile_start;
-
+                long elapsed = now - coder_get_last_compile_start(c);
                 if (elapsed >= sim->time_to_burnout)
                 {
-                    c->state = BURNED_OUT;
+                    coder_set_state(c, BURNED_OUT);
+                    log_event(sim, c->id, "burned out");
                     end_simulation(sim, c->id);
                     return NULL;
                 }
             }
 
+            if (state != BURNED_OUT && coder_get_compile_count(c) < sim->compiles_required)
+                all_done = 0;
+
             i++;
         }
 
+        if (all_done)
+        {
+            end_simulation(sim, -1);
+            return NULL;
+        }
+
         usleep(1000);
+        now = get_timestamp_ms();
     }
 
     return NULL;

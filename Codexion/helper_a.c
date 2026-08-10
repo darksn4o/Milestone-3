@@ -1,14 +1,9 @@
 # include "codexion_header.h"
 
-// Here we check the number of arguments and parse them into the args structure. 
-// If the number of arguments is incorrect or if any argument is invalid, 
-// we return 0 to indicate failure.
-// Otherwise, we return 1 to indicate success. 
 static int helper_ver_parse(t_args *args, int ac, char **av)
 {
-    if (ac != 8)
+    if (ac != 9)
         return 0;
-    // Parse the command line arguments and store them in the args structure
     args->number_of_coders = atoi(av[1]);
     args->time_to_burnout = atol(av[2]);
     args->time_to_compile = atol(av[3]);
@@ -16,24 +11,20 @@ static int helper_ver_parse(t_args *args, int ac, char **av)
     args->time_to_refactor = atol(av[5]);
     args->compiles_required = atoi(av[6]);
     args->cooldown = atol(av[7]);
-    args->scheduler = FIFO;
+    if (strcmp(av[8], "EDF") == 0 || strcmp(av[8], "edf") == 0)
+        args->scheduler = EDF;
+    else if (strcmp(av[8], "FIFO") == 0 || strcmp(av[8], "fifo") == 0)
+        args->scheduler = FIFO;
+    else
+        return 0;
     return 1;
 }
 
 static int validate_args(t_args *a)
 {
-    // Se os argumentos passados estao de acordo com as normas respetivas
-    // Os argumentos nunca podem ser maiores que zero pois se nao tem de passar
-    // erro
-    if (
-    a->number_of_coders <= 0 || 
-        a->time_to_burnout <= 0 || 
-        a->time_to_compile <= 0 || 
-        a->time_to_debug <= 0 || 
-        a->time_to_refactor <= 0 || 
-        a->compiles_required < 0 || 
-        a->cooldown < 0
-    )
+    if (a->number_of_coders <= 0 || a->time_to_burnout <= 0 || a->time_to_compile <= 0 ||
+        a->time_to_debug <= 0 || a->time_to_refactor <= 0 || a->compiles_required < 0 ||
+        a->cooldown < 0)
         return 0;
     return 1;
 }
