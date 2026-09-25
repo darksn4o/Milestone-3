@@ -1,0 +1,22 @@
+nb_drones: 3
+start_hub: S
+end_hub: G
+zone: S 0 0 [zone=normal max_drones=2]
+zone: A 1 0 [zone=normal max_drones=1]
+zone: B 2 0 [zone=priority max_drones=2]
+zone: C 1 1 [zone=restricted max_drones=1]
+zone: D 2 1 [zone=normal max_drones=1]
+zone: E 3 1 [zone=normal max_drones=2]
+zone: F 4 1 [zone=priority max_drones=1]
+zone: G 5 1 [zone=normal max_drones=2]
+connection: S-A
+connection: S-C
+connection: A-B
+connection: A-C
+connection: B-D
+connection: C-D
+connection: D-E
+connection: D-F
+connection: E-G
+connection: F-G
+connection: B-E [max_link_capacity=2]
