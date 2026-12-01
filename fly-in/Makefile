@@ -1,12 +1,27 @@
 PYTHON ?= python3
 
-.PHONY: test run lint
+.PHONY: install run debug clean lint lint-strict test
+
+install:
+    $(PYTHON) -m pip install flake8 mypy
 
 run:
-	$(PYTHON) fly_in.py
+    $(PYTHON) fly_in.py
 
-test:
-	$(PYTHON) -m unittest discover -s tests -v
+debug:
+    $(PYTHON) -m pdb fly_in.py
+
+clean:
+    find . -type d \( -name '__pycache__' -o -name '.mypy_cache' \) -exec rm -rf {} +
+    find . -type f -name '*.pyc' -delete
 
 lint:
-	$(PYTHON) -m py_compile fly_in.py tests/test_fly_in.py
+    $(PYTHON) -m flake8 .
+    $(PYTHON) -m mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+
+lint-strict:
+    $(PYTHON) -m flake8 .
+    $(PYTHON) -m mypy . --strict
+
+test:
+    $(PYTHON) -m unittest discover -s tests -v
