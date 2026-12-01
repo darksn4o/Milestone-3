@@ -1,3 +1,11 @@
+#This project has been created as part of 42 curriculum by <gnogueir>
+
+# Description
+
+# Instruction
+
+# Resouces
+
 # Fly-in
 
 This folder contains a compact Python solution for the Fly-in drone routing exercise described in the PDF.
