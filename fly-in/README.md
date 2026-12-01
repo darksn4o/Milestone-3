@@ -1,4 +1,5 @@
-#This project has been created as part of 42 curriculum by <gnogueir>
+
+_This project has been created as part of 42 curriculum by gnogueir_
 
 # Description
 
@@ -15,7 +16,7 @@ This folder contains a compact Python solution for the Fly-in drone routing exer
 ```bash
 cd 01
 python3 fly_in.py
-```
+``` 
 
 ## Files
 
