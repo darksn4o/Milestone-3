@@ -1,0 +1,6 @@
+nb_drones: 3
+start_hub: S 0 0 [zone=normal max_drones=0]
+end_hub: G 2 0 [zone=normal max_drones=-5]
+hub: A 1 0
+connection: S-A
+connection: A-G

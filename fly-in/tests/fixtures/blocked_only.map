@@ -1,0 +1,6 @@
+nb_drones: 1
+start_hub: S 0 0
+hub: X 1 0 [zone=blocked]
+end_hub: G 2 0
+connection: S-X
+connection: X-G

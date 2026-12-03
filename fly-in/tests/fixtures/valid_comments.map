@@ -1,0 +1,12 @@
+# leading comment
+
+nb_drones: 1   # fleet size
+
+start_hub: S 0 0 [zone=normal color=#fff]
+
+# another comment
+hub: A 1 0 [color=blue]
+end_hub: G 2 0 [zone=normal]
+
+connection: S-A  # first edge
+connection: A-G
