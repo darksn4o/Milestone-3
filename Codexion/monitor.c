@@ -2,116 +2,54 @@
 
 static void log_event(t_sim *sim, int coder_id, const char *message)
 {
-    long timestamp;
-
-    timestamp = get_timestamp_ms() - sim->start_time;
     pthread_mutex_lock(&sim->log_mutex);
-    printf("%ld %d %s\n", timestamp, coder_id, message);
+    printf("%ld %d %s\n", get_timestamp_ms() - sim->start_time,
+        coder_id, message);
     pthread_mutex_unlock(&sim->log_mutex);
 }
 
-long get_timestamp_ms(void)
+/* 1: burned out, 0: still active, -1: already finished. */
+static int check_coder(t_sim *sim, t_coder *coder)
 {
-    struct timeval tv;
-
-    gettimeofday(&tv, NULL);
-    return tv.tv_sec * 1000 + tv.tv_usec / 1000;
+    if (coder_get_state(coder) == BURNED_OUT)
+        return -1;
+    if (coder_get_compile_count(coder) >= sim->compiles_required)
+        return -1;
+    /* Deadline covers waiting, debugging and refactoring too. */
+    if (get_timestamp_ms() < coder_deadline(coder))
+        return 0;
+    coder_set_state(coder, BURNED_OUT);
+    log_event(sim, coder->id, "burned out");
+    end_simulation(sim, coder->id);
+    return 1;
 }
 
 void *monitor_routine(void *arg)
 {
-    t_sim *sim = (t_sim *)arg;
-
+    t_sim *sim;
+    int i;
+    int all_done;
+    int result;
+    sim = (t_sim *)arg;
     while (!is_simulation_ended(sim))
     {
-        int i = 0;
-        int all_done = 1;
-        long now = get_timestamp_ms();
-
+        i = 0;
+        all_done = 1;
         while (i < sim->number_of_coders)
         {
-            t_coder *c = &sim->coders[i];
-            t_coder_state state = coder_get_state(c);
-
-            if (state == COMPILING)
-            {
-                long elapsed = now - coder_get_last_compile_start(c);
-                if (elapsed >= sim->time_to_burnout)
-                {
-                    coder_set_state(c, BURNED_OUT);
-                    log_event(sim, c->id, "burned out");
-                    end_simulation(sim, c->id);
-                    return NULL;
-                }
-            }
-
-            if (state != BURNED_OUT && coder_get_compile_count(c) < sim->compiles_required)
+            result = check_coder(sim, &sim->coders[i]);
+            if (result == 1)
+                return NULL;
+            if (result == 0)
                 all_done = 0;
-
             i++;
         }
-
         if (all_done)
         {
             end_simulation(sim, -1);
             return NULL;
         }
-
-        usleep(1000);
-        now = get_timestamp_ms();
-    }
-
-    return NULL;
-}
-
-/*
-void *monitor_routine(void *arg)
-{
-    t_sim *sim = (t_sim *)arg;
-
-    while (!is_simulation_ended(sim))
-    {
-        int i = 0;
-        int all_done = 1; // assumimos que todos acabaram
-
-        while (i < sim->number_of_coders)
-        {
-            t_coder *c = &sim->coders[i];
-
-            // burnout
-            if (c->state == COMPILING)
-            {
-                long now = get_timestamp_ms();
-                long elapsed = now - c->last_compile_start;
-
-                if (elapsed >= sim->time_to_burnout)
-                {
-                    c->state = BURNED_OUT;
-                    end_simulation(sim, c->id);
-                    return NULL;
-                }
-            }
-
-            // se algum coder ainda não terminou, então não acabou
-            if (c->compile_count < sim->compiles_required &&
-                c->state != BURNED_OUT)
-            {
-                all_done = 0;
-            }
-
-            i++;
-        }
-
-        // se todos terminaram → fim da simulação
-        if (all_done)
-        {
-            end_simulation(sim, -1);
-            return NULL;
-        }
-
         usleep(1000);
     }
-
     return NULL;
 }
-*/

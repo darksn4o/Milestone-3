@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Build / uv
+dist/
+build/
+
+# Generated outputs (never commit results)
+data/output/
+log/
+*.log
+
+# Local evaluation artefacts (not part of the submission)
+_moulinette_extracted/
+moulinette.zip
+regras
+regras.pdf
+en.subject.pdf
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

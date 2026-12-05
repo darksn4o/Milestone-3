@@ -5,7 +5,9 @@ NAME = codexion
 OBJDIR = obj
 
 # Source files (match the actual files present in the project)
-SRCS = codexion.c helper_a.c allocs.c innits.c dongle.c monitor.c rotina.c heap.c
+SRCS = codexion.c helper_a.c allocs.c innits.c \
+       dongle.c monitor.c rotina.c heap.c \
+       state.c simctrl.c time.c heap_utils.c
 
 # Generated objects inside obj/
 OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
@@ -24,7 +26,7 @@ all: $(NAME)
 $(NAME): $(OBJS)
 	$(CC) $(CFLAGS) $(OBJS) -o $(NAME)
 
-$(OBJDIR)/%.o: %.c
+$(OBJDIR)/%.o: %.c codexion_header.h
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
 

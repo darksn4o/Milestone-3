@@ -19,15 +19,17 @@ void init_mutexes(t_sim *sim)
 
 void init_coders(t_sim *sim)
 {
-    int i = 0;
+    int i;
+    t_coder *c;
 
+    i = 0;
     while (i < sim->number_of_coders)
     {
-        t_coder *c = &sim->coders[i];
-
+        c = &sim->coders[i];
         c->id = i + 1;
         c->compile_count = 0;
         c->last_compile_start = 0;
+        c->request_time = 0;
         c->state = WAITING;
         c->sim = sim;
         c->first_dongle = -1;
@@ -38,11 +40,13 @@ void init_coders(t_sim *sim)
 
 void init_dongles(t_sim *sim)
 {
-    int i = 0;
+    int i;
+    t_dongle *d;
 
+    i = 0;
     while (i < sim->number_of_coders)
     {
-        t_dongle *d = &sim->dongles[i];
+        d = &sim->dongles[i];
         d->id = i + 1;
         d->owner = -1;
         d->cooldown_until = 0;
@@ -52,15 +56,23 @@ void init_dongles(t_sim *sim)
 
 int init_simulation(t_sim *sim, int ac, char **av)
 {
+    sim->coders = NULL;
+    sim->dongles = NULL;
     if (!parse_args(sim, ac, av))
         return 0;
-    if (!alloc_coders(sim))
-        return 0;
-    if (!alloc_dongles(sim))
-        return 0;
-
-    init_flags(sim);
+    /* mutexes must exist before a failure cleanup can destroy them */
     init_mutexes(sim);
+    if (!alloc_coders(sim))
+    {
+        cleanup_simulation(sim);
+        return 0;
+    }
+    if (!alloc_dongles(sim))
+    {
+        cleanup_simulation(sim);
+        return 0;
+    }
+    init_flags(sim);
     init_coders(sim);
     init_dongles(sim);
     return 1;

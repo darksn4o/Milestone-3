@@ -1,19 +1,41 @@
 # include "codexion_header.h"
 
+static int is_integer(const char *s)
+{
+    int i;
+
+    /* only digits: no sign, dot or trailing chars; cap length for atoi */
+    if (!s || s[0] == '\0' || strlen(s) > 10)
+        return 0;
+    i = 0;
+    while (s[i])
+    {
+        if (s[i] < '0' || s[i] > '9')
+            return 0;
+        i++;
+    }
+    return 1;
+}
+
 static int helper_ver_parse(t_args *args, int ac, char **av)
 {
     if (ac != 9)
         return 0;
+    if (!is_integer(av[1]) || !is_integer(av[2])
+        || !is_integer(av[3]) || !is_integer(av[4])
+        || !is_integer(av[5]) || !is_integer(av[6])
+        || !is_integer(av[7]))
+        return 0;
     args->number_of_coders = atoi(av[1]);
-    args->time_to_burnout = atol(av[2]);
-    args->time_to_compile = atol(av[3]);
-    args->time_to_debug = atol(av[4]);
-    args->time_to_refactor = atol(av[5]);
+    args->time_to_burnout = (long)atoi(av[2]);
+    args->time_to_compile = (long)atoi(av[3]);
+    args->time_to_debug = (long)atoi(av[4]);
+    args->time_to_refactor = (long)atoi(av[5]);
     args->compiles_required = atoi(av[6]);
-    args->cooldown = atol(av[7]);
-    if (strcmp(av[8], "EDF") == 0 || strcmp(av[8], "edf") == 0)
+    args->cooldown = (long)atoi(av[7]);
+    if (strcmp(av[8], "edf") == 0)
         args->scheduler = EDF;
-    else if (strcmp(av[8], "FIFO") == 0 || strcmp(av[8], "fifo") == 0)
+    else if (strcmp(av[8], "fifo") == 0)
         args->scheduler = FIFO;
     else
         return 0;
@@ -22,9 +44,10 @@ static int helper_ver_parse(t_args *args, int ac, char **av)
 
 static int validate_args(t_args *a)
 {
-    if (a->number_of_coders <= 0 || a->time_to_burnout <= 0 || a->time_to_compile <= 0 ||
-        a->time_to_debug <= 0 || a->time_to_refactor <= 0 || a->compiles_required < 0 ||
-        a->cooldown < 0)
+    if (a->number_of_coders <= 0 || a->time_to_burnout <= 0
+        || a->time_to_compile <= 0 || a->time_to_debug <= 0
+        || a->time_to_refactor <= 0 || a->compiles_required < 0
+        || a->cooldown < 0)
         return 0;
     return 1;
 }
