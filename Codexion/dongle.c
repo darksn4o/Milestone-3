@@ -1,10 +1,11 @@
-# include "codexion_header.h"
+#include "codexion_header.h"
 
 static void log_event(t_sim *sim, int coder_id, const char *message)
 {
     pthread_mutex_lock(&sim->log_mutex);
     printf("%ld %d %s\n", get_timestamp_ms() - sim->start_time,
         coder_id, message);
+    fflush(stdout);
     pthread_mutex_unlock(&sim->log_mutex);
 }
 
@@ -16,26 +17,33 @@ static void give_dongle(t_sim *sim, t_dongle *d, t_coder *coder)
 
 static int wait_in_queue(t_sim *sim, t_dongle *d, t_coder *coder)
 {
-    struct timespec ts;
-    long ms;
     int taken;
 
-    heap_push(d->queue, coder); /* request is queued only once */
+    /* Only queue the request once: repeated calls (from the retry loop in
+       acquire_and_compile) must not add duplicate entries, otherwise coders
+       keep jumping ahead of each other and nobody ever becomes head of queue. */
+    int already_queued = 0;
+    for (int j = 0; j < d->queue->size && !already_queued; j++)
+        if (d->queue->coders[j] == coder)
+            already_queued = 1;
+    if (!already_queued)
+        heap_push(d->queue, coder);
     taken = 0;
     while (!taken && !is_simulation_ended(sim))
     {
-        /* Only the head waiter needs to wake when the cooldown ends. */
-        ms = coder_deadline(coder);
-        if (heap_peek(d->queue) == coder && d->owner == -1
-            && d->cooldown_until < ms)
-            ms = d->cooldown_until + 1;
-        ts.tv_sec = ms / 1000;
-        ts.tv_nsec = (ms % 1000) * 1000000;
         if (d->owner == -1 && get_timestamp_ms() >= d->cooldown_until
             && heap_peek(d->queue) == coder)
+        {
             taken = 1;
-        else if (pthread_cond_timedwait(&d->cond, &d->mutex, &ts) != 0)
-            break ; /* deadline reached: never wait forever */
+            break;
+        }
+        /* Poll with a short timed wait: wakes up periodically to re-check
+           whether the dongle is free and the cooldown has ended, and is also
+           woken immediately by any broadcast (dongle released / simulation end). */
+        struct timespec ts;
+        ts.tv_sec = 0;
+        ts.tv_nsec = 10000000L; /* 10 ms */
+        pthread_cond_timedwait(&d->cond, &d->mutex, &ts);
     }
     if (taken)
         heap_pop(d->queue);
@@ -74,7 +82,15 @@ int request_dongle(t_coder *coder, int dongle_id)
         && heap_peek(d->queue) == NULL)
         taken = 1; /* free dongle and no older request waiting */
     else
-        taken = wait_in_queue(sim, d, coder);
+    {
+        /* Never block while holding another dongle: that would cause a
+           deadlock (we hold one and wait for another that may never come).
+           Back off and let acquire_and_compile release what we already have. */
+        if (coder->first_dongle != -1 && coder->first_dongle != dongle_id)
+            taken = 0;
+        else
+            taken = wait_in_queue(sim, d, coder);
+    }
     if (taken)
         give_dongle(sim, d, coder);
     pthread_mutex_unlock(&d->mutex);

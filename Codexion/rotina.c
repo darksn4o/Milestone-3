@@ -5,6 +5,7 @@ static void log_event(t_sim *sim, int coder_id, const char *message)
     pthread_mutex_lock(&sim->log_mutex);
     printf("%ld %d %s\n", get_timestamp_ms() - sim->start_time,
         coder_id, message);
+    fflush(stdout);
     pthread_mutex_unlock(&sim->log_mutex);
 }
 
@@ -16,8 +17,7 @@ static int pick_dongles(t_coder *coder)
     if (coder->id % 2 == 0)
     {
         coder->first_dongle = coder->id;
-        coder->second_dongle = (coder->id == 1) ?
-            sim->number_of_coders : coder->id - 1;
+        coder->second_dongle = coder->id - 1;
     }
     else
     {
@@ -110,7 +110,13 @@ void *coder_routine(void *arg)
             break;
         pick_dongles(coder);
         if (!acquire_and_compile(coder))
+        {
+            /* Back off when dongles are contended. A longer sleep lets the
+               other coder finish its cycle and release the dongles we need,
+               preventing a livelock where both keep retrying at the same time. */
+            usleep(20000);
             continue;
+        }
         if (!coder_set_state_if_active(coder, DEBUGGING))
             break;
         log_event(sim, coder->id, "is debugging");

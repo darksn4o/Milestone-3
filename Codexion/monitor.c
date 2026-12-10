@@ -5,6 +5,7 @@ static void log_event(t_sim *sim, int coder_id, const char *message)
     pthread_mutex_lock(&sim->log_mutex);
     printf("%ld %d %s\n", get_timestamp_ms() - sim->start_time,
         coder_id, message);
+    fflush(stdout);
     pthread_mutex_unlock(&sim->log_mutex);
 }
 
