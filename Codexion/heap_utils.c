@@ -1,10 +1,21 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   heap_utils.c                                       :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: gnogueir <gnogueir@student.42lisboa.com    +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/11 18:22:49 by gnogueir          #+#    #+#             */
+/*   Updated: 2026/12/11 18:23:25 by gnogueir         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "codexion_header.h"
 
-long coder_priority(t_coder *coder)
+long	coder_priority(t_coder *coder)
 {
-    /* FIFO respects arrival order; EDF respects the burnout deadline. */
     if (coder->sim->scheduler == FIFO)
-        return coder->request_time;
+        return (coder->request_time);
     return coder_deadline(coder);
 }
 
@@ -16,9 +27,8 @@ int coder_comes_first(t_coder *a, t_coder *b)
     pa = coder_priority(a);
     pb = coder_priority(b);
     if (pa != pb)
-        return pa < pb;
-    /* Fixed tie-break: the winner never depends on push order. */
-    return a->id < b->id;
+        return (pa < pb);
+    return (a->id < b->id);
 }
 
 static void sift_down(t_heap *h, int i)
