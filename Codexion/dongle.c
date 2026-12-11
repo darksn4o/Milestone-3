@@ -41,7 +41,7 @@ static int wait_in_queue(t_sim *sim, t_dongle *d, t_coder *coder)
 	if (!already_queued)
 		heap_push(d->queue, coder);
 	taken = 0;
-	while (!taken && !is_simulation_ended(sim))
+	while (!taken && !sim->simulation_end)
 	{
 		if (d->owner == -1 && get_timestamp_ms() >= d->cooldown_until
 			&& heap_peek(d->queue) == coder)
@@ -49,13 +49,9 @@ static int wait_in_queue(t_sim *sim, t_dongle *d, t_coder *coder)
 			taken = 1;
 			break;
 		}
-		/* Poll with a short timed wait: wakes up periodically to re-check
-		   whether the dongle is free and the cooldown has ended, and is also
-		   woken immediately by any broadcast (dongle released / simulation end). */
-		struct timespec ts;
-		ts.tv_sec = 0;
-		ts.tv_nsec = 10000000L; /* 10 ms */
-		pthread_cond_timedwait(&d->cond, &d->mutex, &ts);
+		pthread_mutex_unlock(&d->mutex);
+		usleep(10000); /* 10 ms */
+		pthread_mutex_lock(&d->mutex);
 	}
 	if (taken)
 		heap_pop(d->queue);
@@ -63,7 +59,6 @@ static int wait_in_queue(t_sim *sim, t_dongle *d, t_coder *coder)
 	{
 		/* Leave no stale entry behind when giving up. */
 		heap_remove(d->queue, coder);
-		pthread_cond_broadcast(&d->cond);
 	}
 	return taken;
 }
@@ -76,8 +71,10 @@ int request_dongle(t_coder *coder, int dongle_id)
 
 	sim = coder->sim;
 	d = &sim->dongles[dongle_id - 1];
+	if (sim->simulation_end)
+		return 0;
 	pthread_mutex_lock(&d->mutex);
-	if (is_simulation_ended(sim))
+	if (sim->simulation_end)
 	{
 		pthread_mutex_unlock(&d->mutex);
 		return 0;
