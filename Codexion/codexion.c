@@ -15,15 +15,16 @@
 static int	start_coders(t_sim *sim)
 {
 	int	i;
+	int	ok;
 
 	i = 0;
 	while (i < sim->number_of_coders && pthread_create(&sim->coders[i].thread,
 			NULL, coder_routine, &sim->coders[i]) == 0)
 		i++;
-	if (i == sim->number_of_coders
-		&& pthread_create(&sim->monitor, NULL, monitor_routine, sim) != 0)
-		i = -1;
-	if (i == -1)
+	ok = (i == sim->number_of_coders);
+	if (ok && pthread_create(&sim->monitor, NULL, monitor_routine, sim) != 0)
+		ok = 0;
+	if (!ok)
 	{
 		printf("Error: failed to start threads\n");
 		end_simulation(sim, -1);
@@ -33,22 +34,30 @@ static int	start_coders(t_sim *sim)
 		i--;
 		pthread_join(sim->coders[i].thread, NULL);
 	}
-	if (i > 0)
+	if (ok)
 		pthread_join(sim->monitor, NULL);
-	return (i == sim->number_of_coders);
+	return (ok);
 }
 
 int	main(int ac, char **av)
 {
-	t_sim	sim;
+	t_sim	*sim;
 
-	if (!init_simulation(&sim, ac, av))
+	sim = malloc(sizeof(t_sim));
+	if (!sim)
 		return (1);
-	if (!start_coders(&sim))
+	if (!init_simulation(sim, ac, av))
 	{
-		cleanup_simulation(&sim);
+		free(sim);
 		return (1);
 	}
-	cleanup_simulation(&sim);
+	if (!start_coders(sim))
+	{
+		cleanup_simulation(sim);
+		free(sim);
+		return (1);
+	}
+	cleanup_simulation(sim);
+	free(sim);
 	return (0);
 }
