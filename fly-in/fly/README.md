@@ -166,7 +166,7 @@ Every AI suggestion was reviewed line by line, run through
 `flake8`/`mypy`, and validated by executing the program on the
 shipped maps before being kept.
 
-# Algorithm and implementation strategy
+# Algorithm Explanation
 
 ## Pipeline
 
