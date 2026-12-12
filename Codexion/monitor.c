@@ -35,28 +35,40 @@ static int	check_coder(t_sim *sim, t_coder *coder)
 	return (1);
 }
 
+static int	monitor_check_all(t_sim *sim)
+{
+	int	i;
+	int	all_done;
+	int	result;
+
+	i = 0;
+	all_done = 1;
+	while (i < sim->number_of_coders)
+	{
+		result = check_coder(sim, &sim->coders[i]);
+		if (result == 1)
+			return (1);
+		if (result == 0)
+			all_done = 0;
+		i++;
+	}
+	if (all_done)
+		return (0);
+	return (-1);
+}
+
 void	*monitor_routine(void *arg)
 {
 	t_sim	*sim;
-	int		i;
-	int		all_done;
-	int		result;
+	int		status;
 
 	sim = (t_sim *)arg;
 	while (!is_simulation_ended(sim))
 	{
-		i = 0;
-		all_done = 1;
-		while (i < sim->number_of_coders)
-		{
-			result = check_coder(sim, &sim->coders[i]);
-			if (result == 1)
-				return (NULL);
-			if (result == 0)
-				all_done = 0;
-			i++;
-		}
-		if (all_done)
+		status = monitor_check_all(sim);
+		if (status == 1)
+			return (NULL);
+		if (status == 0)
 		{
 			end_simulation(sim, -1);
 			return (NULL);

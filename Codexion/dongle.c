@@ -21,7 +21,7 @@ static void	log_event(t_sim *sim, int coder_id, const char *message)
 	pthread_mutex_unlock(&sim->log_mutex);
 }
 
-static void	give_dongle(t_sim *sim, t_dongle *d, t_coder *coder)
+static void	take_dongle(t_sim *sim, t_dongle *d, t_coder *coder)
 {
 	d->owner = coder->id;
 	log_event(sim, coder->id, "has taken a dongle");
@@ -29,35 +29,27 @@ static void	give_dongle(t_sim *sim, t_dongle *d, t_coder *coder)
 
 static int	wait_in_queue(t_sim *sim, t_dongle *d, t_coder *coder)
 {
-	int	taken;
-	int	already_queued;
+	int	j;
 
-	already_queued = 0;
-	for (int j = 0; j < d->queue->size && !already_queued; j++)
-		if (d->queue->coders[j] == coder)
-			already_queued = 1;
-	if (!already_queued)
+	j = 0;
+	while (j < d->queue->size && d->queue->coders[j] != coder)
+		j++;
+	if (j == d->queue->size)
 		heap_push(d->queue, coder);
-	taken = 0;
-	while (!taken && !sim->simulation_end)
+	while (!sim->simulation_end)
 	{
 		if (d->owner == -1 && get_timestamp_ms() >= d->cooldown_until
 			&& heap_peek(d->queue) == coder)
 		{
-			taken = 1;
-			break ;
+			heap_pop(d->queue);
+			return (1);
 		}
 		pthread_mutex_unlock(&d->mutex);
-		usleep(10000); /* 10 ms */
+		usleep(10000);
 		pthread_mutex_lock(&d->mutex);
 	}
-	if (taken)
-		heap_pop(d->queue);
-	else
-	{
-		heap_remove(d->queue, coder);
-	}
-	return (taken);
+	heap_remove(d->queue, coder);
+	return (0);
 }
 
 int	request_dongle(t_coder *coder, int dongle_id)
@@ -68,34 +60,21 @@ int	request_dongle(t_coder *coder, int dongle_id)
 
 	sim = coder->sim;
 	d = &sim->dongles[dongle_id - 1];
-	if (sim->simulation_end)
-		return (0);
+	taken = 0;
 	pthread_mutex_lock(&d->mutex);
-	if (sim->simulation_end)
+	if (!sim->simulation_end)
 	{
-		pthread_mutex_unlock(&d->mutex);
-		return (0);
-	}
-	coder->request_time = get_timestamp_ms();
-	if (d->owner == coder->id)
-	{
-		log_event(sim, coder->id, "has taken a dongle");
-		pthread_mutex_unlock(&d->mutex);
-		return (1);
-	}
-	if (d->owner == -1 && coder->request_time >= d->cooldown_until
-		&& heap_peek(d->queue) == NULL)
-
-	else
-
-	{
-		if (coder->first_dongle != -1 && coder->first_dongle != dongle_id)
-			taken = 0;
-		else
+		coder->request_time = get_timestamp_ms();
+		if (d->owner == coder->id)
+			taken = 1;
+		else if (d->owner == -1 && coder->request_time >= d->cooldown_until
+			&& heap_peek(d->queue) == NULL)
+			taken = 1;
+		else if (coder->first_dongle == -1 || coder->first_dongle == dongle_id)
 			taken = wait_in_queue(sim, d, coder);
+		if (taken)
+			take_dongle(sim, d, coder);
 	}
-	if (taken)
-		give_dongle(sim, d, coder);
 	pthread_mutex_unlock(&d->mutex);
 	return (taken);
 }

@@ -12,15 +12,6 @@
 
 #include "codexion_header.h"
 
-static void	log_event(t_sim *sim, int coder_id, const char *message)
-{
-	pthread_mutex_lock(&sim->log_mutex);
-	printf("%ld %d %s\n", get_timestamp_ms() - sim->start_time, coder_id,
-		message);
-	fflush(stdout);
-	pthread_mutex_unlock(&sim->log_mutex);
-}
-
 static int	pick_dongles(t_coder *coder)
 {
 	t_sim	*sim;
@@ -33,83 +24,74 @@ static int	pick_dongles(t_coder *coder)
 	}
 	else
 	{
-		coder->first_dongle = (coder->id == 1) ? sim->number_of_coders : coder->id - 1;
+		if (coder->id == 1)
+			coder->first_dongle = sim->number_of_coders;
+		else
+			coder->first_dongle = coder->id - 1;
 		coder->second_dongle = coder->id;
 	}
 	return (1);
 }
 
-static int	acquire_and_compile(t_coder *coder)
+static int	fail_compile(t_coder *coder)
 {
-	t_sim	*sim;
-
-	sim = coder->sim;
-	if (!request_dongle(coder, coder->first_dongle) || !request_dongle(coder,
-			coder->second_dongle))
-	{
-		if (coder->first_dongle != -1)
-			release_dongle(coder, coder->first_dongle);
-		if (coder->second_dongle != -1)
-			release_dongle(coder, coder->second_dongle);
-		coder->first_dongle = -1;
-		coder->second_dongle = -1;
-		return (0);
-	}
-	if (!coder_set_state_if_active(coder, COMPILING))
-	{
-		release_dongle(coder, coder->first_dongle);
-		release_dongle(coder, coder->second_dongle);
-		return (0);
-	}
-	coder_set_last_compile_start(coder, get_timestamp_ms());
-	log_event(sim, coder->id, "is compiling");
-	usleep(sim->time_to_compile * 1000);
-	coder_inc_compile_count(coder);
-	/* Dongles go back before debugging, as the subject requires. */
 	release_dongle(coder, coder->first_dongle);
 	release_dongle(coder, coder->second_dongle);
 	coder->first_dongle = -1;
 	coder->second_dongle = -1;
-	if (coder_get_state(coder) == BURNED_OUT)
-		return (0);
+	return (0);
+}
+
+static int	acquire_and_compile(t_coder *coder)
+{
+	if (!request_dongle(coder, coder->first_dongle) || !request_dongle(coder,
+			coder->second_dongle))
+		return (fail_compile(coder));
+	if (!coder_set_state_if_active(coder, COMPILING))
+		return (fail_compile(coder));
+	coder_set_last_compile_start(coder, get_timestamp_ms());
+	pthread_mutex_lock(&coder->sim->log_mutex);
+	printf("%ld %d %s\n", get_timestamp_ms() - coder->sim->start_time,
+		coder->id, "is compiling");
+	fflush(stdout);
+	pthread_mutex_unlock(&coder->sim->log_mutex);
+	usleep(coder->sim->time_to_compile * 1000);
+	coder_inc_compile_count(coder);
+	release_dongle(coder, coder->first_dongle);
+	release_dongle(coder, coder->second_dongle);
+	coder->first_dongle = -1;
+	coder->second_dongle = -1;
 	return (1);
 }
 
-int	start_coders(t_sim *sim)
+static int	debug_and_refactor(t_coder *coder)
 {
-	int	i;
-	int	ok;
-
-	i = 0;
-	while (i < sim->number_of_coders && pthread_create(&sim->coders[i].thread,
-			NULL, coder_routine, &sim->coders[i]) == 0)
-		i++;
-	ok = (i == sim->number_of_coders);
-	if (ok && pthread_create(&sim->monitor, NULL, monitor_routine, sim) != 0)
-		ok = 0;
-	if (!ok)
-	{
-		printf("Error: failed to start threads\n");
-		end_simulation(sim, -1);
-	}
-	while (i > 0)
-	{
-		i--;
-		pthread_join(sim->coders[i].thread, NULL);
-	}
-	if (ok)
-		pthread_join(sim->monitor, NULL);
-	return (ok);
+	if (!coder_set_state_if_active(coder, DEBUGGING))
+		return (0);
+	pthread_mutex_lock(&coder->sim->log_mutex);
+	printf("%ld %d %s\n", get_timestamp_ms() - coder->sim->start_time,
+		coder->id, "is debugging");
+	fflush(stdout);
+	pthread_mutex_unlock(&coder->sim->log_mutex);
+	usleep(coder->sim->time_to_debug * 1000);
+	if (!coder_set_state_if_active(coder, REFACTORING))
+		return (0);
+	pthread_mutex_lock(&coder->sim->log_mutex);
+	printf("%ld %d %s\n", get_timestamp_ms() - coder->sim->start_time,
+		coder->id, "is refactoring");
+	fflush(stdout);
+	pthread_mutex_unlock(&coder->sim->log_mutex);
+	usleep(coder->sim->time_to_refactor * 1000);
+	return (1);
 }
 
 void	*coder_routine(void *arg)
 {
 	t_coder	*coder;
-	t_sim	*sim;
 
 	coder = (t_coder *)arg;
-	sim = coder->sim;
-	while (!is_simulation_ended(sim) && coder_get_state(coder) != BURNED_OUT)
+	while (!is_simulation_ended(coder->sim)
+		&& coder_get_state(coder) != BURNED_OUT)
 	{
 		if (!coder_set_state_if_active(coder, WAITING))
 			break ;
@@ -119,17 +101,11 @@ void	*coder_routine(void *arg)
 			usleep(20000);
 			continue ;
 		}
-		if (!coder_set_state_if_active(coder, DEBUGGING))
+		if (!debug_and_refactor(coder))
 			break ;
-		log_event(sim, coder->id, "is debugging");
-		usleep(sim->time_to_debug * 1000);
-		if (!coder_set_state_if_active(coder, REFACTORING))
-			break ;
-		log_event(sim, coder->id, "is refactoring");
-		usleep(sim->time_to_refactor * 1000);
 		if (!coder_set_state_if_active(coder, WAITING))
 			break ;
-		if (coder_get_compile_count(coder) >= sim->compiles_required)
+		if (coder_get_compile_count(coder) >= coder->sim->compiles_required)
 			break ;
 	}
 	coder_set_state_if_active(coder, WAITING);

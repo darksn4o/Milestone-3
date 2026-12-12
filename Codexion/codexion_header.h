@@ -154,7 +154,6 @@ int						init_simulation(t_sim *sim, int ac, char **av);
 
 /* rotina.c */
 void					*coder_routine(void *arg);
-int						start_coders(t_sim *sim);
 
 /* monitor.c */
 void					*monitor_routine(void *arg);
