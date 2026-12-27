@@ -163,6 +163,4 @@ Example output entry:
 
 ### AI usage
 
-AI was used to audit the project against the subject and the evaluation scale, to
-write the constrained decoder, the model contexts and the error handling, to test
-them, and to draft this documentation.
+AI was used to the project 
