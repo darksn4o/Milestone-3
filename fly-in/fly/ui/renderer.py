@@ -110,4 +110,6 @@ def render_simulation(
         )
         previous = set(step.delivered)
     lines.append(_paint("All drones reached the destination.", _BOLD, enabled))
+    total_turns = len(steps)
+    lines.append(_paint(f"Total turns: {total_turns}", _BOLD, enabled))
     return "\n".join(lines)

@@ -954,7 +954,8 @@ class CommandLineTests(unittest.TestCase):
         result = self.run_cli("maps/basic.map", "--plain")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
-            result.stdout.splitlines(), BASIC_OUTPUT
+            result.stdout.splitlines(),
+            BASIC_OUTPUT + ["Total turns: 4"],
         )
         self.assertEqual(result.stderr, "")
 

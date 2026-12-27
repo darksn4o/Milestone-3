@@ -112,6 +112,8 @@ def _print_steps(steps: list[str]) -> None:
     """Print one simulation line per turn."""
     for step in steps:
         print(step)
+    total_turns = len(steps)
+    print(f"Total turns: {total_turns}")
 
 
 def _print_result(

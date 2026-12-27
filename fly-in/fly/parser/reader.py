@@ -64,6 +64,15 @@ def _apply_hub(
         is_start=is_start,
         is_end=is_end,
     )
+    # No two zones may occupy the same board position: start, end and hubs
+    # must all have unique (x, y) coordinates.
+    for existing in state.zones.values():
+        if existing.x == zone.x and existing.y == zone.y:
+            raise ValueError(
+                f"Line {line_number}: zone {zone.name!r} at "
+                f"({zone.x}, {zone.y}) overlaps zone {existing.name!r}; "
+                f"each zone must have unique coordinates"
+            )
     state.zones[zone.name] = zone
     if is_start:
         state.start_hub = zone.name
