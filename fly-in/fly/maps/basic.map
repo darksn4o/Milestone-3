@@ -2,7 +2,7 @@ nb_drones: 2
 start_hub: S 0 0 [zone=normal]
 hub: A 1 0 [zone=normal]
 hub: B 2 0 [zone=normal]
-end_hub: G 3 0 
+end_hub: G 3 0 [zone=normal]
 connection: S-A
 connection: A-B
 connection: B-G
