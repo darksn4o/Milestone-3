@@ -13,14 +13,16 @@ def parse_args(base_dir: Path) -> argparse.Namespace:
     Returns:
         Parsed namespace with resolved defaults.
     """
-    default_funcs = base_dir / "input" / "functions_definition.json"
-    default_tests = base_dir / "input" / "function_calling_tests.json"
+    data_dir = base_dir / "data"
+    default_funcs = data_dir / "input" / "functions_definition.json"
+    default_tests = data_dir / "input" / "function_calling_tests.json"
+    default_output = data_dir / "output" / "function_calls.json"
     parser = argparse.ArgumentParser(
         description="Call Me Maybe - constrained function calling"
     )
     parser.add_argument(
         "--output",
-        default=None,
+        default=str(default_output),
         help="Output JSON path.",
     )
     parser.add_argument(

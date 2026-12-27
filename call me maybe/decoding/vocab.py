@@ -1,73 +1,52 @@
-"""Vocabulary helpers for constrained token validation."""
+"""Vocabulary helpers mapping token ids to the raw bytes they stand for."""
 
 import json
-from pathlib import Path
 
 
-def load_vocab(vocab_path: str) -> dict[int, str]:
-    """Load tokenizer vocabulary as id -> token text.
+def _byte_decoder() -> dict[str, int]:
+    """Build the reverse table of the byte-level BPE alphabet.
+
+    Byte-level tokenizers store each byte as one printable character
+    (for example a space is stored as ``Ġ``).
+
+    Returns:
+        Mapping from vocabulary character to byte value.
+    """
+    printable = [
+        *range(ord("!"), ord("~") + 1),
+        *range(ord("¡"), ord("¬") + 1),
+        *range(ord("®"), ord("ÿ") + 1),
+    ]
+    table = {chr(value): value for value in printable}
+    shift = 0
+    for value in range(256):
+        if value not in printable:
+            table[chr(256 + shift)] = value
+            shift += 1
+    return table
+
+
+def load_vocab(vocab_path: str) -> dict[int, bytes]:
+    """Load the tokenizer vocabulary as id -> bytes.
 
     Args:
         vocab_path: Path to vocab.json.
 
     Returns:
-        Mapping from token id to token string.
+        Mapping from token id to the bytes the token stands for.
+
+    Raises:
+        ValueError: If the file is not a usable vocabulary.
     """
     with open(vocab_path, "r", encoding="utf-8") as handle:
         raw = json.load(handle)
-    vocab: dict[int, str] = {}
-    if isinstance(raw, dict):
-        for token, idx in raw.items():
-            if isinstance(idx, int):
-                vocab[idx] = str(token)
+    if not isinstance(raw, dict):
+        raise ValueError("vocabulary file is not a JSON object")
+    table = _byte_decoder()
+    vocab: dict[int, bytes] = {}
+    for token, idx in raw.items():
+        if token and all(char in table for char in token):
+            vocab[int(idx)] = bytes(table[char] for char in token)
+    if not vocab:
+        raise ValueError("vocabulary file contains no tokens")
     return vocab
-
-
-def token_text(token: str) -> str:
-    """Normalize a BPE token piece to plain text.
-
-    Args:
-        token: Raw token from vocab.
-
-    Returns:
-        Readable token text.
-    """
-    return token.replace("Ġ", " ").replace("▁", " ")
-
-
-def is_valid_number_prefix(text: str) -> bool:
-    """Check whether text is a valid partial JSON number.
-
-    Args:
-        text: Candidate number text.
-
-    Returns:
-        True when the text can still become a valid number.
-    """
-    if text == "":
-        return True
-    allowed = set("0123456789eE+-.")
-    if any(ch not in allowed for ch in text):
-        return False
-    # Simple state check.
-    if text.count(".") > 1:
-        return False
-    if text.count("e") + text.count("E") > 1:
-        return False
-    return True
-
-
-def is_valid_integer_prefix(text: str) -> bool:
-    """Check whether text is a valid partial integer.
-
-    Args:
-        text: Candidate integer text.
-
-    Returns:
-        True when valid as integer prefix.
-    """
-    if text == "":
-        return True
-    if text[0] == "-":
-        return len(text) == 1 or text[1:].isdigit()
-    return text.isdigit()

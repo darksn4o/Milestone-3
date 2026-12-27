@@ -1,28 +1,29 @@
-"""Pydantic models for function definitions and output records."""
+"""Pydantic models for input files and output records."""
 
-from pydantic import BaseModel
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, StrictStr
 
 
 class ParameterSpec(BaseModel):
     """Schema for one function parameter."""
 
-    type: str
+    type: Literal["string", "number", "integer", "boolean"]
+    enum: list[Any] | None = None
 
 
 class FunctionDefinition(BaseModel):
     """Schema for a function definition entry."""
 
-    name: str
+    name: str = Field(min_length=1)
     description: str = ""
-    parameters: dict[str, ParameterSpec] = {}
-    returns: ParameterSpec | None = None
+    parameters: dict[str, ParameterSpec] = Field(default_factory=dict)
 
 
-class FunctionCall(BaseModel):
-    """Validated function call payload."""
+class PromptEntry(BaseModel):
+    """Schema for one entry of the prompts file."""
 
-    name: str
-    arguments: dict[str, object]
+    prompt: StrictStr
 
 
 class ResultEntry(BaseModel):
@@ -30,4 +31,4 @@ class ResultEntry(BaseModel):
 
     prompt: str
     name: str
-    parameters: dict[str, object]
+    parameters: dict[str, str | int | float | bool]

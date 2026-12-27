@@ -4,7 +4,18 @@ import json
 import sys
 from pathlib import Path
 
-from schema.models import FunctionDefinition
+from pydantic import ValidationError
+
+from schema.models import FunctionDefinition, PromptEntry
+
+
+def _warn(message: str) -> None:
+    """Print a warning on stderr.
+
+    Args:
+        message: Text to display.
+    """
+    print(f"[warn] {message}", file=sys.stderr)
 
 
 def load_json_list(path: Path) -> list[object]:
@@ -17,37 +28,38 @@ def load_json_list(path: Path) -> list[object]:
         Parsed list, or an empty list on error.
     """
     try:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, "r", encoding="utf-8-sig") as handle:
             data = json.load(handle)
-    except FileNotFoundError:
-        print(f"[warn] missing file: {path}", file=sys.stderr)
-        return []
-    except (json.JSONDecodeError, OSError) as exc:
-        print(f"[warn] invalid input {path}: {exc}", file=sys.stderr)
+    except (OSError, ValueError, RecursionError) as exc:
+        _warn(f"cannot read {path}: {exc}")
         return []
     if not isinstance(data, list):
-        print(f"[warn] expected JSON array: {path}", file=sys.stderr)
+        _warn(f"expected JSON array: {path}")
         return []
     return data
 
 
-def load_functions(path: Path) -> list[dict[str, object]]:
+def load_functions(path: Path) -> list[FunctionDefinition]:
     """Load and validate function definitions.
 
     Args:
         path: Path to functions_definition.json.
 
     Returns:
-        List of validated function dictionaries.
+        Valid definitions; invalid or duplicated ones are skipped.
     """
-    valid: list[dict[str, object]] = []
-    for item in load_json_list(path):
+    valid: dict[str, FunctionDefinition] = {}
+    for index, item in enumerate(load_json_list(path), start=1):
         try:
             func = FunctionDefinition.model_validate(item)
-            valid.append(func.model_dump())
-        except Exception as exc:
-            print(f"[warn] bad function def: {exc}", file=sys.stderr)
-    return valid
+        except ValidationError as exc:
+            _warn(f"function #{index} skipped: {exc.errors()[0]['msg']}")
+            continue
+        if func.name in valid:
+            _warn(f"function #{index} skipped: duplicate name {func.name}")
+            continue
+        valid[func.name] = func
+    return list(valid.values())
 
 
 def load_prompts(path: Path) -> list[str]:
@@ -57,12 +69,12 @@ def load_prompts(path: Path) -> list[str]:
         path: Path to function_calling_tests.json.
 
     Returns:
-        List of prompt strings.
+        List of prompt strings; invalid entries are skipped.
     """
     prompts: list[str] = []
-    for item in load_json_list(path):
-        if isinstance(item, dict) and "prompt" in item:
-            prompts.append(str(item["prompt"]))
-        elif isinstance(item, str):
-            prompts.append(item)
+    for index, item in enumerate(load_json_list(path), start=1):
+        try:
+            prompts.append(PromptEntry.model_validate(item).prompt)
+        except ValidationError as exc:
+            _warn(f"prompt #{index} skipped: {exc.errors()[0]['msg']}")
     return prompts

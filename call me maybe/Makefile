@@ -11,12 +11,12 @@ debug:
 
 clean:
 	rm -rf __pycache__ src/__pycache__ core/__pycache__ decoding/__pycache__ schema/__pycache__ io_utils/__pycache__ cli/__pycache__ llm_sdk/__pycache__ .mypy_cache .pytest_cache
-	rm -rf data/output log
+	rm -rf data/output
 
 lint:
-	flake8 .
-	mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	uv run flake8 .
+	uv run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 lint-strict:
-	flake8 .
-	mypy . --strict
+	uv run flake8 .
+	uv run mypy . --strict

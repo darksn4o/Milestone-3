@@ -1,27 +1,24 @@
 """Program entry point."""
 
+import sys
 from pathlib import Path
 
 from cli.args import parse_args
 from core.pipeline import run_pipeline
-from io_utils.paths import resolve_input_paths
-from io_utils.writer import save_outputs
+from io_utils.writer import write_json_file
 
 
 def execute() -> None:
-    """Run the CLI pipeline end-to-end."""
-    base_dir = Path(__file__).resolve().parent
-    args = parse_args(base_dir)
-    functions_path, tests_path = resolve_input_paths(
-        args.functions,
-        args.tests,
-        base_dir,
-    )
-    results = run_pipeline(functions_path, tests_path)
+    """Run the program; exit with status 1 on failure."""
+    args = parse_args(Path(__file__).resolve().parent)
+    try:
+        results = run_pipeline(Path(args.functions), Path(args.tests))
+    except KeyboardInterrupt:
+        sys.exit("\n[error] interrupted")
     if not results:
-        print("[error] no results generated", flush=True)
-        raise SystemExit(1)
-    save_outputs(results, args.output, base_dir)
+        sys.exit("[error] no results generated")
+    if not write_json_file(Path(args.output), results):
+        sys.exit(1)
 
 
 if __name__ == "__main__":
