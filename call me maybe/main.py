@@ -22,4 +22,8 @@ def execute() -> None:
 
 
 if __name__ == "__main__":
-    execute()
+    try:
+        execute()
+    except BaseException as exc:
+        print(f"[error] {exc}", file=sys.stderr)
+        sys.exit(1)
